@@ -1,0 +1,79 @@
+{
+  "name": "seguidor-de-pedidos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aplicación de escritorio para seguimiento de órdenes de provisión y control de retiros parciales.",
+  "author": "Seguidor de Pedidos",
+  "type": "module",
+  "main": "dist-electron/main.mjs",
+  "scripts": {
+    "build:electron": "node scripts/build-electron.mjs",
+    "build:renderer": "vite build",
+    "build": "vite build && node scripts/build-electron.mjs",
+    "build:installer": "vite build && node scripts/build-electron.mjs && electron-builder --win nsis",
+    "start": "node scripts/start.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^5.2.133"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/node": "^22.15.3",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "^35.2.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.25.3",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.2"
+  },
+  "build": {
+    "appId": "ar.gob.seguidor.pedidos",
+    "productName": "Seguidor de Pedidos",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "build/icon.ico",
+      "!dist-electron/**/*.map",
+      "!node_modules/@napi-rs/**",
+      "!node_modules/pdfjs-dist/{web,types,build}/**",
+      "!node_modules/pdfjs-dist/**/*.map",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Seguidor de Pedidos",
+      "installerLanguages": [
+        "es_ES"
+      ],
+      "language": "1034"
+    }
+  }
+}
