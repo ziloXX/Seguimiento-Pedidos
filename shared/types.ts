@@ -100,6 +100,11 @@ export interface PdfBufferPayload {
   bytes: Uint8Array;
 }
 
+export interface AutoStartStatus {
+  openAtLogin: boolean;
+  supported: boolean;
+}
+
 export interface ElectronApi {
   listOrders: () => Promise<Order[]>;
   importDialog: () => Promise<ImportResult>;
@@ -113,6 +118,8 @@ export interface ElectronApi {
   reopenOrder: (orderId: string) => Promise<Order[]>;
   deleteOrder: (orderId: string) => Promise<Order[]>;
   openPdf: (orderId: string) => Promise<{ ok: boolean; error?: string }>;
+  getAutoStart: () => Promise<AutoStartStatus>;
+  setAutoStart: (enabled: boolean) => Promise<AutoStartStatus>;
   getPathForFile: (file: File) => string;
   onOrdersChanged: (callback: (orders: Order[]) => void) => () => void;
 }

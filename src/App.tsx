@@ -43,6 +43,9 @@ export default function App() {
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [autoStart, setAutoStart] = useState(false);
+  const [autoStartSupported, setAutoStartSupported] = useState(false);
+  const [autoStartBusy, setAutoStartBusy] = useState(false);
 
   const dragDepthRef = useRef(0);
   const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(
@@ -124,6 +127,18 @@ export default function App() {
         setOrders(updated);
       }
     });
+
+    window.api
+      .getAutoStart?.()
+      .then((status) => {
+        if (active && status) {
+          setAutoStart(status.openAtLogin);
+          setAutoStartSupported(status.supported);
+        }
+      })
+      .catch(() => {
+        // Ignorar si la plataforma no soporta inicio automático
+      });
 
     return () => {
       active = false;
@@ -233,6 +248,27 @@ export default function App() {
         title: 'No se pudo abrir la carpeta',
         description: res.error
       });
+    }
+  };
+
+  const handleToggleAutoStart = async (enabled: boolean) => {
+    setAutoStartBusy(true);
+    try {
+      const next = await runSafe(
+        () => window.api.setAutoStart(enabled),
+        'No se pudo cambiar el inicio automático'
+      );
+      if (!next) return;
+      setAutoStart(next.openAtLogin);
+      setAutoStartSupported(next.supported);
+      pushToast({
+        tone: 'info',
+        title: next.openAtLogin
+          ? 'Se abrirá automáticamente al iniciar Windows'
+          : 'Inicio automático con Windows desactivado'
+      });
+    } finally {
+      setAutoStartBusy(false);
     }
   };
 
@@ -566,6 +602,10 @@ export default function App() {
         onImportFiles={handleImportFiles}
         onOpenArchiveFolder={handleOpenArchiveFolder}
         onCreateManual={() => setModalOrder(null)}
+        autoStart={autoStart}
+        autoStartSupported={autoStartSupported}
+        autoStartBusy={autoStartBusy}
+        onToggleAutoStart={handleToggleAutoStart}
       />
 
       <main className="flex min-w-0 flex-1 flex-col overflow-hidden">

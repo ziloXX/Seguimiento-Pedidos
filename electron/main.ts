@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type {
+  AutoStartStatus,
   ImportResult,
   ManualOrderInput,
   Order,
@@ -12,6 +13,7 @@ import type {
   UpdateOrderInput,
   UpdateSupplyPayload
 } from '../shared/types.ts';
+import { AppSettingsStore } from './appSettings.ts';
 import { parseOrderPdfBuffer, parseOrderPdfFile } from './pdfParser.ts';
 import { OrderStore } from './storage.ts';
 
@@ -24,6 +26,50 @@ const smokeTestPdfPath = smokeTestPdfArg
 
 let mainWindow: BrowserWindow | null = null;
 let store: OrderStore;
+let settingsStore: AppSettingsStore;
+
+function getLoginItemOptions(): { path?: string; args?: string[] } {
+  if (app.isPackaged) {
+    return {};
+  }
+  return {
+    path: process.execPath,
+    args: [app.getAppPath()]
+  };
+}
+
+function readAutoStartStatus(): AutoStartStatus {
+  if (process.platform !== 'win32' && process.platform !== 'darwin') {
+    return { openAtLogin: false, supported: false };
+  }
+  if (isSmokeTest) {
+    return { openAtLogin: false, supported: true };
+  }
+  const opts = getLoginItemOptions();
+  const s = app.getLoginItemSettings(opts);
+  const willLaunch =
+    'executableWillLaunchAtLogin' in s ? s.executableWillLaunchAtLogin !== false : true;
+  return {
+    openAtLogin: Boolean(s.openAtLogin && willLaunch),
+    supported: true
+  };
+}
+
+function applyAutoStart(enabled: boolean): AutoStartStatus {
+  if (process.platform !== 'win32' && process.platform !== 'darwin') {
+    return { openAtLogin: false, supported: false };
+  }
+  if (isSmokeTest) {
+    return { openAtLogin: enabled, supported: true };
+  }
+  const opts = getLoginItemOptions();
+  app.setLoginItemSettings({
+    openAtLogin: enabled,
+    ...opts
+  });
+  settingsStore.markAutoStartInitialized();
+  return readAutoStartStatus();
+}
 
 function assertNonEmptyString(value: unknown, fieldName: string): string {
   if (typeof value !== 'string' || !value.trim()) {
@@ -313,6 +359,25 @@ function registerIpcHandlers(): void {
       return { ok: false, error: translateSystemError(err).message };
     }
   });
+
+  ipcMain.handle('settings:getAutoStart', () => {
+    try {
+      return readAutoStartStatus();
+    } catch (err) {
+      throw translateSystemError(err);
+    }
+  });
+
+  ipcMain.handle('settings:setAutoStart', (_event, enabled: unknown) => {
+    try {
+      if (typeof enabled !== 'boolean') {
+        throw new Error('Parámetro inválido: enabled.');
+      }
+      return applyAutoStart(enabled);
+    } catch (err) {
+      throw translateSystemError(err);
+    }
+  });
 }
 
 async function createWindow(): Promise<BrowserWindow> {
@@ -383,6 +448,16 @@ if (!hasSingleInstanceLock) {
         : path.join(app.getPath('userData'), 'data');
 
       store = new OrderStore(dataDir);
+      settingsStore = new AppSettingsStore(dataDir);
+
+      // Activa el inicio automático con Windows por defecto en la primera ejecución empaquetada
+      if (app.isPackaged && !isSmokeTest && !settingsStore.isAutoStartInitialized()) {
+        try {
+          applyAutoStart(true);
+        } catch (err) {
+          console.error('No se pudo configurar el inicio automático inicial:', err);
+        }
+      }
 
       // Una falla en la purga inicial (p. ej. orders.json bloqueado) no debe impedir
       // abrir la ventana: la app reintenta al listar y en la purga periódica.
@@ -438,7 +513,7 @@ if (!hasSingleInstanceLock) {
         }
         await new Promise((r) => setTimeout(r, 300));
         const mounted = await mainWindow.webContents.executeJavaScript(
-          'Boolean(window.api && document.getElementById("root") && document.getElementById("root").children.length > 0)'
+          'Boolean(window.api && typeof window.api.setAutoStart === "function" && document.getElementById("root") && document.getElementById("root").children.length > 0)'
         );
         if (mounted) {
           console.log('SMOKE_TEST_OK');

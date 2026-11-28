@@ -27,6 +27,8 @@ const api: ElectronApi = {
   reopenOrder: (orderId: string) => ipcRenderer.invoke('orders:reopenOrder', orderId),
   deleteOrder: (orderId: string) => ipcRenderer.invoke('orders:deleteOrder', orderId),
   openPdf: (orderId: string) => ipcRenderer.invoke('orders:openPdf', orderId),
+  getAutoStart: () => ipcRenderer.invoke('settings:getAutoStart'),
+  setAutoStart: (enabled: boolean) => ipcRenderer.invoke('settings:setAutoStart', enabled),
   getPathForFile: (file: File) => {
     try {
       return webUtils.getPathForFile(file);

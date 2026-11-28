@@ -5,7 +5,8 @@ import {
   FilePlus2,
   FolderOpen,
   PackageCheck,
-  Plus
+  Plus,
+  Power
 } from 'lucide-react';
 
 export type ActiveTab = 'pendientes' | 'registro';
@@ -20,6 +21,10 @@ interface SidebarProps {
   onImportFiles: () => void;
   onOpenArchiveFolder: () => void;
   onCreateManual: () => void;
+  autoStart: boolean;
+  autoStartSupported: boolean;
+  autoStartBusy: boolean;
+  onToggleAutoStart: (enabled: boolean) => void;
 }
 
 export function Sidebar({
@@ -31,7 +36,11 @@ export function Sidebar({
   importing,
   onImportFiles,
   onOpenArchiveFolder,
-  onCreateManual
+  onCreateManual,
+  autoStart,
+  autoStartSupported,
+  autoStartBusy,
+  onToggleAutoStart
 }: SidebarProps) {
   return (
     <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
@@ -148,7 +157,38 @@ export function Sidebar({
         </button>
       </nav>
 
-      <div className="border-t border-slate-100 bg-slate-50/70 p-4 text-xs text-slate-500">
+      <div className="space-y-3 border-t border-slate-100 bg-slate-50/70 p-4 text-xs text-slate-500">
+        {autoStartSupported && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2">
+            <span className="flex items-center gap-2 font-medium text-slate-700">
+              <Power
+                className={`h-3.5 w-3.5 ${
+                  autoStart ? 'text-blue-700' : 'text-slate-400'
+                }`}
+              />
+              <span>Iniciar con Windows</span>
+            </span>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={autoStart}
+              aria-label="Iniciar con Windows"
+              disabled={autoStartBusy}
+              onClick={() => onToggleAutoStart(!autoStart)}
+              className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-300 disabled:cursor-not-allowed disabled:opacity-60 ${
+                autoStart ? 'bg-blue-700' : 'bg-slate-300'
+              }`}
+            >
+              <span
+                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-xs transition-transform ${
+                  autoStart ? 'translate-x-4' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+        )}
+
         <div className="flex items-start gap-2 leading-relaxed">
           <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
           <p>

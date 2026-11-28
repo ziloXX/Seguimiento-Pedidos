@@ -4,7 +4,7 @@ Aplicación de escritorio para Windows diseñada para hacer el seguimiento de ó
 
 ## Descarga para Windows
 
-Podés descargar el instalador listo para usar (`Seguidor-de-Pedidos-Setup-1.0.0.exe`) desde la sección de **Releases**:
+Podés descargar el instalador listo para usar (`Seguidor-de-Pedidos-Setup-1.1.0.exe`) desde la sección de **Releases**:
 
 👉 [**Descargar última versión (Releases)**](https://github.com/ziloXX/Seguimiento-Pedidos/releases/latest)
 
@@ -18,6 +18,7 @@ Podés descargar el instalador listo para usar (`Seguidor-de-Pedidos-Setup-1.0.0
   - Cuando todos los insumos de un pedido están completos, pasa a la pestaña **Registro** y su PDF se mueve automáticamente a `Ordenes/Completados/` (con opción de **Deshacer** o **Devolver a Pendientes**).
   - Al cumplirse **3 meses** desde el cierre, el pedido y su PDF archivado se eliminan automáticamente.
 - **Edición, eliminación y carga manual:** podés editar cualquier pedido (conservando los retiros ya anotados), eliminarlo para liberar el número de orden, ver el PDF original o cargar pedidos manuales sin PDF.
+- **Iniciar con Windows:** viene activado por defecto al instalar la aplicación y se puede activar o desactivar en cualquier momento desde el interruptor **Iniciar con Windows** en la barra lateral.
 
 ## Desarrollo y compilación
 
