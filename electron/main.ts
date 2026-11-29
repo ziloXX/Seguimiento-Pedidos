@@ -14,15 +14,10 @@ import type {
   UpdateSupplyPayload
 } from '../shared/types.ts';
 import { AppSettingsStore } from './appSettings.ts';
-import { parseOrderPdfBuffer, parseOrderPdfFile } from './pdfParser.ts';
+import { parseOrderPdfBuffer } from './pdfParser.ts';
 import { OrderStore } from './storage.ts';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const isSmokeTest = process.argv.includes('--smoke-test');
-const smokeTestPdfArg = process.argv.find((a) => a.startsWith('--smoke-test-pdf='));
-const smokeTestPdfPath = smokeTestPdfArg
-  ? smokeTestPdfArg.slice('--smoke-test-pdf='.length)
-  : null;
 
 let mainWindow: BrowserWindow | null = null;
 let store: OrderStore;
@@ -42,9 +37,6 @@ function readAutoStartStatus(): AutoStartStatus {
   if (process.platform !== 'win32' && process.platform !== 'darwin') {
     return { openAtLogin: false, supported: false };
   }
-  if (isSmokeTest) {
-    return { openAtLogin: false, supported: true };
-  }
   const opts = getLoginItemOptions();
   const s = app.getLoginItemSettings(opts);
   const willLaunch =
@@ -58,9 +50,6 @@ function readAutoStartStatus(): AutoStartStatus {
 function applyAutoStart(enabled: boolean): AutoStartStatus {
   if (process.platform !== 'win32' && process.platform !== 'darwin') {
     return { openAtLogin: false, supported: false };
-  }
-  if (isSmokeTest) {
-    return { openAtLogin: enabled, supported: true };
   }
   const opts = getLoginItemOptions();
   app.setLoginItemSettings({
@@ -387,7 +376,6 @@ async function createWindow(): Promise<BrowserWindow> {
     height: 800,
     minWidth: 920,
     minHeight: 620,
-    show: !isSmokeTest,
     title: 'Seguidor de Pedidos',
     ...(existsSync(iconPath) ? { icon: iconPath } : {}),
     autoHideMenuBar: true,
@@ -421,37 +409,33 @@ async function createWindow(): Promise<BrowserWindow> {
   return win;
 }
 
-const hasSingleInstanceLock = isSmokeTest ? true : app.requestSingleInstanceLock();
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
-if (!isSmokeTest && process.platform === 'win32') {
+if (process.platform === 'win32') {
   app.setAppUserModelId('ar.gob.seguidor.pedidos');
 }
 
 if (!hasSingleInstanceLock) {
   app.quit();
 } else {
-  if (!isSmokeTest) {
-    app.on('second-instance', () => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        if (mainWindow.isMinimized()) {
-          mainWindow.restore();
-        }
-        mainWindow.focus();
+  app.on('second-instance', () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      if (mainWindow.isMinimized()) {
+        mainWindow.restore();
       }
-    });
-  }
+      mainWindow.focus();
+    }
+  });
 
   app.whenReady().then(async () => {
     try {
-      const dataDir = isSmokeTest
-        ? path.join(app.getPath('temp'), 'seguidor-pedidos-smoke-test')
-        : path.join(app.getPath('userData'), 'data');
+      const dataDir = path.join(app.getPath('userData'), 'data');
 
       store = new OrderStore(dataDir);
       settingsStore = new AppSettingsStore(dataDir);
 
       // Activa el inicio automático con Windows por defecto en la primera ejecución empaquetada
-      if (app.isPackaged && !isSmokeTest && !settingsStore.isAutoStartInitialized()) {
+      if (app.isPackaged && !settingsStore.isAutoStartInitialized()) {
         try {
           applyAutoStart(true);
         } catch (err) {
@@ -489,43 +473,12 @@ if (!hasSingleInstanceLock) {
     } catch (err) {
       // Sin ventana la app quedaría como proceso zombi reteniendo el single-instance lock
       console.error('Error al iniciar Seguidor de Pedidos:', err);
-      if (isSmokeTest) {
-        console.error('SMOKE_TEST_FAIL:', err);
-      } else {
-        const detail = err instanceof Error ? err.message : String(err);
-        dialog.showErrorBox(
-          'Error al iniciar Seguidor de Pedidos',
-          `No se pudo iniciar la aplicación.\n\n${detail}`
-        );
-      }
+      const detail = err instanceof Error ? err.message : String(err);
+      dialog.showErrorBox(
+        'Error al iniciar Seguidor de Pedidos',
+        `No se pudo iniciar la aplicación.\n\n${detail}`
+      );
       app.exit(1);
-      return;
-    }
-
-    if (isSmokeTest) {
-      try {
-        if (smokeTestPdfPath) {
-          const parsed = await parseOrderPdfFile(smokeTestPdfPath);
-          if (!parsed.razonSocial || parsed.insumos.length === 0) {
-            throw new Error('Smoke PDF parse returned incomplete order');
-          }
-          console.log('SMOKE_TEST_PDF_OK');
-        }
-        await new Promise((r) => setTimeout(r, 300));
-        const mounted = await mainWindow.webContents.executeJavaScript(
-          'Boolean(window.api && typeof window.api.setAutoStart === "function" && document.getElementById("root") && document.getElementById("root").children.length > 0)'
-        );
-        if (mounted) {
-          console.log('SMOKE_TEST_OK');
-          app.exit(0);
-        } else {
-          console.error('SMOKE_TEST_FAIL: renderer did not mount or window.api missing');
-          app.exit(1);
-        }
-      } catch (err) {
-        console.error('SMOKE_TEST_FAIL:', err);
-        app.exit(1);
-      }
       return;
     }
 

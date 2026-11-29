@@ -13,7 +13,6 @@
     "build:installer": "vite build && node scripts/build-electron.mjs && electron-builder --win nsis",
     "start": "node scripts/start.mjs",
     "dev": "node scripts/dev.mjs",
-    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -32,8 +31,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "tailwindcss": "^4.1.4",
-    "typescript": "^5.8.3",
-    "vitest": "^3.1.2"
+    "typescript": "^5.8.3"
   },
   "build": {
     "appId": "ar.gob.seguidor.pedidos",

@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import type * as PdfJsTypes from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {
   normalizeDateToDisplayAndIso,
@@ -657,9 +656,4 @@ export async function parseOrderPdfBuffer(buffer: Uint8Array | Buffer): Promise<
   } finally {
     await doc.destroy();
   }
-}
-
-export async function parseOrderPdfFile(filePath: string): Promise<ParsedOrderPdf> {
-  const bytes = await readFile(filePath);
-  return parseOrderPdfBuffer(bytes);
 }
